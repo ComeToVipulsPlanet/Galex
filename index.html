@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Vipul Harane — Short Form Video Editor</title>
+
+    <meta name="description"
+        content="Vipul Harane — Short form video and reels editor. B.Tech Electronics & Computer Science student.">
+
+    <!-- Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: #050505;
+            color: #ffffff;
+            font-family: "Inter", sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* =========================
+           LOADING SCREEN
+        ========================= */
+
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: #050505;
+            z-index: 99999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.8s ease;
+        }
+
+        .loader-content {
+            text-align: center;
+        }
+
+        .loader-logo {
+            font-family: "Space Grotesk";
+            font-size: 70px;
+            font-weight: 900;
+            letter-spacing: -5px;
+        }
+
+        .loader-line {
+            width: 160px;
+            height: 2px;
+            background: #ffffff;
+            margin: 20px auto;
+            animation: loading 1.5s infinite;
+        }
+
+        @keyframes loading {
+            0% {
+                transform: scaleX(0);
+                transform-origin: left;
+            }
+
+            50% {
+                transform: scaleX(1);
+                transform-origin: left;
+            }
+
+            100% {
+                transform: scaleX(0);
+                transform-origin: right;
+            }
+        }
+
+        /* =========================
+           3D CANVAS
+        ========================= */
+
+        #webgl {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+        }
+
+        .noise {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 10;
+            opacity: 0.04;
+
+            background-image:
+                url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");
+        }
+
+        .gradient {
+            position: fixed;
+            width: 700px;
+            height: 700px;
+            border-radius: 50%;
+            background: radial-gradient(circle,
+                    rgba(120, 70, 255, 0.14),
+                    transparent 65%);
+            filter: blur(30px);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* =========================
+           NAVBAR
+        ========================= */
+
+        nav {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(1100px, 92%);
+            padding: 14px 20px;
+
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(10, 10, 10, 0.55);
+            backdrop-filter: blur(20px);
+
+            border-radius: 100px;
+
+            z-index: 100;
+        }
+
+        .logo {
+            font-family: "Space Grotesk";
+            font-size: 22px;
+            font-weight: 800;
+        }
+
+        .logo span {
+            opacity: 0.4;
+        }
+
+        nav ul {
+            list-style: none;
+            display: flex;
+            gap: 28px;
+        }
+
+        nav a {
+            color: #aaa;
+            text-decoration: none;
+            font-size: 13px;
+            transition: 0.3s;
+        }
+
+        nav a:hover {
+            color: white;
+        }
+
+        .nav-contact {
+            padding: 10px 17px;
+            border-radius: 100px;
+            background: white;
+            color: black !important;
+            font-weight: 700;
+        }
+
+        /* =========================
+           GENERAL
+        ========================= */
+
+        section {
+            width: min(1200px, 92%);
+            margin: auto;
+            min-height: 100vh;
+            padding: 130px 0;
+        }
+
+        .eyebrow {
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            font-size: 11px;
+            color: #888;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-family: "Space Grotesk";
+            font-size: clamp(45px, 7vw, 95px);
+            line-height: 0.9;
+            letter-spacing: -5px;
+        }
+
+        /* =========================
+           HERO
+        ========================= */
+
+        #home {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .hero {
+            max-width: 1000px;
+        }
+
+        .hero h1 {
+            font-family: "Space Grotesk";
+            font-size: clamp(65px, 11vw, 150px);
+            line-height: 0.83;
+            letter-spacing: -9px;
+            font-weight: 800;
+        }
+
+        .hero h1 .outline {
+            color: transparent;
+            -webkit-text-stroke: 1px rgba(255, 255, 255, 0.65);
+        }
+
+        .hero-description {
+            max-width: 600px;
+            margin-top: 40px;
+            font-size: 17px;
+            line-height: 1.7;
+            color: #999;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 35px;
+            flex-wrap: wrap;
+        }
+
+        .button {
+            display: inline-flex;
+            padding: 15px 25px;
+            border-radius: 100px;
+            text-decoration: none;
+            transition: 0.35s;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .button-primary {
+            background: white;
+            color: black;
+        }
+
+        .button-primary:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 15px 40px rgba(255, 255, 255, 0.15);
+        }
+
+        .button-secondary {
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: white;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .button-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateY(-4px);
+        }
+
+        .scroll {
+            position: absolute;
+            bottom: 35px;
+            left: 0;
+            font-size: 11px;
+            letter-spacing: 3px;
+            color: #666;
+        }
+
+        /* =========================
+           ABOUT
+        ========================= */
+
+        #about {
+            display: flex;
+            align-items: center;
+        }
+
+        .about-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 80px;
+            align-items: center;
+        }
+
+        .profile-card {
+            min-height: 520px;
+            border-radius: 35px;
+            position: relative;
+            overflow: hidden;
+
+            background:
+                linear-gradient(145deg,
+                    rgba(255, 255, 255, 0.12),
+                    rgba(255, 255, 255, 0.025));
+
+            border: 1px solid rgba(255, 255, 255, 0.1);
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            box-shadow:
+                inset 0 1px rgba(255, 255, 255, 0.08),
+                0 30px 100px rgba(0, 0, 0, 0.5);
+        }
+
+        .profile-circle {
+            width: 260px;
+            height: 260px;
+            border-radius: 50%;
+
+            background:
+                radial-gradient(circle at 30% 25%,
+                    #ffffff,
+                    #777 20%,
+                    #151515 60%,
+                    #050505);
+
+            box-shadow:
+                0 0 100px rgba(255, 255, 255, 0.12);
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            font-size: 75px;
+            font-family: "Space Grotesk";
+            font-weight: 900;
+        }
+
+        .profile-label {
+            position: absolute;
+            bottom: 25px;
+            left: 25px;
+            font-size: 12px;
+            color: #888;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .about-text p {
+            color: #999;
+            line-height: 1.8;
+            margin-top: 30px;
+            font-size: 16px;
+        }
+
+        .education {
+            margin-top: 35px;
+            padding: 22px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .education small {
+            color: #777;
+        }
+
+        .education strong {
+            display: block;
+            margin-top: 8px;
+        }
+
+        /* =========================
+           SERVICES
+        ========================= */
+
+        #services {
+            min-height: auto;
+        }
+
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 70px;
+        }
+
+        .service-card {
+            min-height: 300px;
+            padding: 30px;
+
+            border-radius: 25px;
+
+            background:
+                linear-gradient(145deg,
+                    rgba(255, 255, 255, 0.08),
+                    rgba(255, 255, 255, 0.02));
+
+            border: 1px solid rgba(255, 255, 255, 0.08);
+
+            transition: 0.5s;
+
+            transform-style: preserve-3d;
+        }
+
+        .service-card:hover {
+            transform:
+                perspective(800px) rotateX(5deg) rotateY(-5deg) translateY(-8px);
+
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+
+        .service-number {
+            color: #555;
+            font-size: 13px;
+        }
+
+        .service-card h3 {
+            margin-top: 80px;
+            font-family: "Space Grotesk";
+            font-size: 26px;
+        }
+
+        .service-card p {
+            margin-top: 15px;
+            color: #777;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        /* =========================
+           PORTFOLIO
+        ========================= */
+
+        #work {
+            min-height: auto;
+        }
+
+        .portfolio-grid {
+            margin-top: 70px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .project {
+            height: 500px;
+            border-radius: 30px;
+            overflow: hidden;
+            position: relative;
+
+            border: 1px solid rgba(255, 255, 255, 0.1);
+
+            background:
+                linear-gradient(135deg,
+                    #151515,
+                    #050505);
+
+            transition: 0.5s;
+        }
+
+        .project:hover {
+            transform: scale(0.98);
+        }
+
+        .project:nth-child(2) {
+            margin-top: 100px;
+        }
+
+        .project:nth-child(3) {
+            margin-top: -100px;
+        }
+
+        .project-visual {
+            position: absolute;
+            inset: 0;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            font-family: "Space Grotesk";
+            font-size: 100px;
+            font-weight: 900;
+
+            color: rgba(255, 255, 255, 0.05);
+        }
+
+        .project-info {
+            position: absolute;
+            bottom: 25px;
+            left: 25px;
+            right: 25px;
+
+            padding: 20px;
+
+            border-radius: 20px;
+
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(15px);
+        }
+
+        .project-info h3 {
+            font-size: 22px;
+        }
+
+        .project-info span {
+            display: block;
+            color: #777;
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        /* =========================
+           SKILLS
+        ========================= */
+
+        #skills {
+            min-height: auto;
+        }
+
+        .skills-container {
+            margin-top: 70px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .skill {
+            padding: 15px 22px;
+            border-radius: 100px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.03);
+            color: #aaa;
+            transition: 0.3s;
+        }
+
+        .skill:hover {
+            color: white;
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-4px);
+        }
+
+        /* =========================
+           CONTACT
+        ========================= */
+
+        #contact {
+            min-height: 80vh;
+            display: flex;
+            align-items: center;
+        }
+
+        .contact-box {
+            width: 100%;
+            text-align: center;
+            padding: 100px 30px;
+
+            border-radius: 40px;
+
+            background:
+                radial-gradient(circle at center,
+                    rgba(255, 255, 255, 0.1),
+                    rgba(255, 255, 255, 0.02));
+
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .contact-box h2 {
+            font-family: "Space Grotesk";
+            font-size: clamp(45px, 8vw, 100px);
+            line-height: 0.9;
+            letter-spacing: -5px;
+        }
+
+        .email {
+            display: inline-block;
+            margin-top: 35px;
+            color: #aaa;
+            font-size: 17px;
+            text-decoration: none;
+            border-bottom: 1px solid #555;
+            padding-bottom: 5px;
+        }
+
+        .email:hover {
+            color: white;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            color: #555;
+            font-size: 12px;
+        }
+
+        /* =========================
+           RESPONSIVE
+        ========================= */
+
+        @media(max-width: 800px) {
+
+            nav ul {
+                display: none;
+            }
+
+            .hero h1 {
+                letter-spacing: -5px;
+            }
+
+            .about-grid {
+                grid-template-columns: 1fr;
+                gap: 40px;
+            }
+
+            .services-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .portfolio-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .project,
+            .project:nth-child(2),
+            .project:nth-child(3) {
+                margin: 0;
+                height: 420px;
+            }
+
+            section {
+                padding: 100px 0;
+            }
+
+            .profile-card {
+                min-height: 400px;
+            }
+
+            .contact-box {
+                padding: 70px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- LOADER -->
+    <div id="loader">
+        <div class="loader-content">
+            <div class="loader-logo">VH</div>
+            <div class="loader-line"></div>
+            <small>LOADING EXPERIENCE</small>
+        </div>
+    </div>
+
+    <!-- 3D BACKGROUND -->
+    <canvas id="webgl"></canvas>
+
+    <div class="gradient"></div>
+    <div class="noise"></div>
+
+    <!-- NAVIGATION -->
+    <nav>
+
+        <div class="logo">
+            VH<span>.</span>
+        </div>
+
+        <ul>
+            <li><a href="#home">Home</a></li>
+            <li><a href="#about">About</a></li>
+            <li><a href="#work">Work</a></li>
+            <li><a href="#skills">Skills</a></li>
+        </ul>
+
+        <a class="nav-contact" href="#contact">
+            Let's Talk
+        </a>
+
+    </nav>
+
+
+    <!-- HERO -->
+    <section id="home">
+
+        <div class="hero">
+
+            <div class="eyebrow">
+                Short Form Video Editor / B.Tech Student
+            </div>
+
+            <h1>
+                VIPUL
+                <br>
+                <span class="outline">HARANE</span>
+            </h1>
+
+            <p class="hero-description">
+                I create fast-paced, cinematic and engaging short-form
+                videos that are designed to stop the scroll and keep
+                viewers watching.
+            </p>
+
+            <div class="hero-buttons">
+
+                <a href="#work" class="button button-primary">
+                    View My Work →
+                </a>
+
+                <a href="#contact" class="button button-secondary">
+                    Contact Me
+                </a>
+
+            </div>
+
+        </div>
+
+        <div class="scroll">
+            SCROLL TO EXPLORE ↓
+        </div>
+
+    </section>
+
+
+    <!-- ABOUT -->
+    <section id="about">
+
+        <div class="about-grid">
+
+            <div class="profile-card">
+
+                <!-- Replace this VH circle with your photo -->
+                <div class="profile-circle">
+                    VH
+                </div>
+
+                <div class="profile-label">
+                    Video Editor • Student
+                </div>
+
+            </div>
+
+            <div class="about-text">
+
+                <div class="eyebrow">
+                    01 / About Me
+                </div>
+
+                <h2 class="section-title">
+                    EDIT.
+                    <br>
+                    CREATE.
+                    <br>
+                    REPEAT.
+                </h2>
+
+                <p>
+                    Hey, I'm Vipul Harane — a short-form video editor
+                    passionate about creating reels, shorts and social
+                    media content with strong pacing, cinematic visuals
+                    and engaging storytelling.
+                </p>
+
+                <div class="education">
+
+                    <small>EDUCATION</small>
+
+                    <strong>
+                        B.Tech — Electronics & Computer Science
+                    </strong>
+
+                    <small>
+                        Currently in 2nd Year
+                    </small>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- SERVICES -->
+    <section id="services">
+
+        <div class="eyebrow">
+            02 / What I Do
+        </div>
+
+        <h2 class="section-title">
+            MY
+            <br>
+            SERVICES
+        </h2>
+
+        <div class="services-grid">
+
+            <div class="service-card">
+
+                <span class="service-number">
+                    01
+                </span>
+
+                <h3>
+                    Reels
+                </h3>
+
+                <p>
+                    Fast, engaging and retention-focused Instagram
+                    Reels designed for modern audiences.
+                </p>
+
+            </div>
+
+            <div class="service-card">
+
+                <span class="service-number">
+                    02
+                </span>
+
+                <h3>
+                    YouTube Shorts
+                </h3>
+
+                <p>
+                    Punchy short-form edits with strong hooks,
+                    captions, transitions and sound design.
+                </p>
+
+            </div>
+
+            <div class="service-card">
+
+                <span class="service-number">
+                    03
+                </span>
+
+                <h3>
+                    Social Edits
+                </h3>
+
+                <p>
+                    Clean and modern social media content that
+                    matches your brand and audience.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- WORK -->
+    <section id="work">
+
+        <div class="eyebrow">
+            03 / Selected Work
+        </div>
+
+        <h2 class="section-title">
+            RECENT
+            <br>
+            WORK
+        </h2>
+
+        <div class="portfolio-grid">
+
+            <div class="project">
+
+                <div class="project-visual">
+                    REEL
+                </div>
+
+                <div class="project-info">
+                    <h3>01 — Cinematic Reel</h3>
+                    <span>Short Form / Color Grade / Sound Design</span>
+                </div>
+
+            </div>
+
+
+            <div class="project">
+
+                <div class="project-visual">
+                    SHORT
+                </div>
+
+                <div class="project-info">
+                    <h3>02 — YouTube Short</h3>
+                    <span>Editing / Captions / Motion Graphics</span>
+                </div>
+
+            </div>
+
+
+            <div class="project">
+
+                <div class="project-visual">
+                    03
+                </div>
+
+                <div class="project-info">
+                    <h3>03 — Social Campaign</h3>
+                    <span>Reels / Storytelling / Visual Effects</span>
+                </div>
+
+            </div>
+
+
+            <div class="project">
+
+                <div class="project-visual">
+                    VH
+                </div>
+
+                <div class="project-info">
+                    <h3>04 — Personal Edit</h3>
+                    <span>Creative Direction / Editing</span>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- SKILLS -->
+    <section id="skills">
+
+        <div class="eyebrow">
+            04 / Skills
+        </div>
+
+        <h2 class="section-title">
+            TOOLS &
+            <br>
+            SKILLS
+        </h2>
+
+        <div class="skills-container">
+
+            <div class="skill">Short Form Editing</div>
+            <div class="skill">Instagram Reels</div>
+            <div class="skill">YouTube Shorts</div>
+            <div class="skill">Storytelling</div>
+            <div class="skill">Color Grading</div>
+            <div class="skill">Sound Design</div>
+            <div class="skill">Motion Graphics</div>
+            <div class="skill">Captions</div>
+            <div class="skill">Transitions</div>
+            <div class="skill">Video Retention</div>
+
+        </div>
+
+    </section>
+
+
+    <!-- CONTACT -->
+    <section id="contact">
+
+        <div class="contact-box">
+
+            <div class="eyebrow">
+                05 / Contact
+            </div>
+
+            <h2>
+                LET'S MAKE
+                <br>
+                SOMETHING
+                <br>
+                EPIC.
+            </h2>
+
+            <a class="email" href="mailto:vipulharane01@gmail.com">
+                vipulharane01@gmail.com
+            </a>
+
+        </div>
+
+    </section>
+
+
+    <footer>
+        © 2026 Vipul Harane — Short Form Video Editor
+    </footer>
+
+
+    <script>
+
+        /* =========================
+           LOADER
+        ========================= */
+
+        window.addEventListener("load", () => {
+
+            setTimeout(() => {
+
+                const loader = document.getElementById("loader");
+
+                loader.style.opacity = "0";
+
+                setTimeout(() => {
+                    loader.style.display = "none";
+                }, 800);
+
+            }, 1000);
+
+        });
+
+
+        /* =========================
+           THREE.JS 3D BACKGROUND
+        ========================= */
+
+        const canvas = document.getElementById("webgl");
+
+        const scene = new THREE.Scene();
+
+        const camera = new THREE.PerspectiveCamera(
+            60,
+            window.innerWidth / window.innerHeight,
+            0.1,
+            1000
+        );
+
+        camera.position.z = 5;
+
+
+        const renderer = new THREE.WebGLRenderer({
+            canvas: canvas,
+            antialias: true,
+            alpha: true
+        });
+
+        renderer.setPixelRatio(
+            Math.min(window.devicePixelRatio, 2)
+        );
+
+        renderer.setSize(
+            window.innerWidth,
+            window.innerHeight
+        );
+
+
+        /* PARTICLES */
+
+        const particleCount = 1800;
+
+        const positions = new Float32Array(
+            particleCount * 3
+        );
+
+        for (let i = 0; i < particleCount * 3; i++) {
+
+            positions[i] =
+                (Math.random() - 0.5) * 18;
+
+        }
+
+        const geometry = new THREE.BufferGeometry();
+
+        geometry.setAttribute(
+            "position",
+            new THREE.BufferAttribute(
+                positions,
+                3
+            )
+        );
+
+
+        const material = new THREE.PointsMaterial({
+
+            color: 0xffffff,
+
+            size: 0.018,
+
+            transparent: true,
+
+            opacity: 0.55
+
+        });
+
+
+        const particles =
+            new THREE.Points(
+                geometry,
+                material
+            );
+
+        scene.add(particles);
+
+
+        /* MAIN 3D OBJECT */
+
+        const torusGeometry =
+            new THREE.TorusKnotGeometry(
+                1.25,
+                0.035,
+                180,
+                20
+            );
+
+        const torusMaterial =
+            new THREE.MeshStandardMaterial({
+
+                color: 0x777777,
+
+                metalness: 0.95,
+
+                roughness: 0.18,
+
+                transparent: true,
+
+                opacity: 0.55
+
+            });
+
+        const torus =
+            new THREE.Mesh(
+                torusGeometry,
+                torusMaterial
+            );
+
+        torus.position.set(
+            2.7,
+            0.3,
+            -1
+        );
+
+        scene.add(torus);
+
+
+        /* LIGHTS */
+
+        const light1 =
+            new THREE.PointLight(
+                0xffffff,
+                3,
+                10
+            );
+
+        light1.position.set(
+            4,
+            4,
+            4
+        );
+
+        scene.add(light1);
+
+
+        const light2 =
+            new THREE.PointLight(
+                0x6655ff,
+                4,
+                10
+            );
+
+        light2.position.set(
+            -4,
+            -2,
+            3
+        );
+
+        scene.add(light2);
+
+
+        /* MOUSE */
+
+        let mouseX = 0;
+        let mouseY = 0;
+
+        window.addEventListener(
+            "mousemove",
+            (event) => {
+
+                mouseX =
+                    (event.clientX /
+                        window.innerWidth -
+                        0.5);
+
+                mouseY =
+                    (event.clientY /
+                        window.innerHeight -
+                        0.5);
+
+            }
+        );
+
+
+        /* ANIMATION */
+
+        function animate() {
+
+            requestAnimationFrame(animate);
+
+
+            particles.rotation.y += 0.00035;
+            particles.rotation.x += 0.0001;
+
+
+            torus.rotation.x += 0.003;
+            torus.rotation.y += 0.004;
+
+
+            torus.position.x +=
+                (
+                    mouseX * 0.4 +
+                    2.7 -
+                    torus.position.x
+                ) * 0.02;
+
+            torus.position.y +=
+                (
+                    -mouseY * 0.4 +
+                    0.3 -
+                    torus.position.y
+                ) * 0.02;
+
+
+            camera.position.x +=
+                (
+                    mouseX * 0.25 -
+                    camera.position.x
+                ) * 0.02;
+
+            camera.position.y +=
+                (
+                    -mouseY * 0.25 -
+                    camera.position.y
+                ) * 0.02;
+
+            camera.lookAt(
+                scene.position
+            );
+
+
+            renderer.render(
+                scene,
+                camera
+            );
+
+        }
+
+        animate();
+
+
+        /* RESIZE */
+
+        window.addEventListener(
+            "resize",
+            () => {
+
+                camera.aspect =
+                    window.innerWidth /
+                    window.innerHeight;
+
+                camera.updateProjectionMatrix();
+
+                renderer.setSize(
+                    window.innerWidth,
+                    window.innerHeight
+                );
+
+            }
+        );
+
+
+        /* =========================
+           3D CARD TILT
+        ========================= */
+
+        document
+            .querySelectorAll(".service-card")
+            .forEach(card => {
+
+                card.addEventListener(
+                    "mousemove",
+                    e => {
+
+                        const rect =
+                            card.getBoundingClientRect();
+
+                        const x =
+                            e.clientX -
+                            rect.left;
+
+                        const y =
+                            e.clientY -
+                            rect.top;
+
+                        const rotateX =
+                            -(y -
+                                rect.height / 2) /
+                            15;
+
+                        const rotateY =
+                            (x -
+                                rect.width / 2) /
+                            15;
+
+                        card.style.transform =
+                            `perspective(800px)
+                             rotateX(${rotateX}deg)
+                             rotateY(${rotateY}deg)
+                             translateY(-8px)`;
+
+                    }
+                );
+
+
+                card.addEventListener(
+                    "mouseleave",
+                    () => {
+
+                        card.style.transform =
+                            "";
+
+                    }
+                );
+
+            });
+
+    </script>
+
+</body>
+
+</html>
